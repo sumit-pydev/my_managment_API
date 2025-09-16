@@ -1,13 +1,10 @@
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 from .models import User
 from .serializers import UserSerializer, UserCreateSerializer, UserUpdateSerializer
-from .permissions import IsAdmin, IsSuperUser, IsOwnerOrAdmin
 
-
-@api_view(['POST'])
-@permission_classes([IsAdmin|IsSuperUser])
+@api_view(["POST"])
 def create_user_fbv(request):
     serializer = UserCreateSerializer(data=request.data)
     if serializer.is_valid():
@@ -16,51 +13,45 @@ def create_user_fbv(request):
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-@api_view(['GET'])
-@permission_classes([IsAdmin|IsSuperUser])
+@api_view(["GET"])
 def list_users_fbv(request):
     users = User.objects.all()
     serializer = UserSerializer(users, many=True)
     return Response(serializer.data)
 
 
-@api_view(['GET'])
-@permission_classes([IsOwnerOrAdmin])
+@api_view(["GET"])
 def retrieve_user_fbv(request, pk):
     try:
         user = User.objects.get(pk=pk)
     except User.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
-    # object permission
-    perm = IsOwnerOrAdmin()
-    if not perm.has_object_permission(request, None, user):
-        return Response(status=status.HTTP_403_FORBIDDEN)
     return Response(UserSerializer(user).data)
 
 
-@api_view(['PUT', 'PATCH'])
-@permission_classes([IsOwnerOrAdmin])
-def update_user_fbv(request, pk):
+@api_view(["PUT", "PATCH"])
+def update_user_fbv(request):
+    email = request.data.get("email")
+    if not email:
+        return Response({"message": "Email required"}, status=status.HTTP_400_BAD_REQUEST)
+
     try:
-        user = User.objects.get(pk=pk)
+        user = User.objects.get(email=email)
     except User.DoesNotExist:
-        return Response(status=status.HTTP_404_NOT_FOUND)
-    perm = IsOwnerOrAdmin()
-    if not perm.has_object_permission(request, None, user):
-        return Response(status=status.HTTP_403_FORBIDDEN)
-    serializer = UserUpdateSerializer(user, data=request.data, partial=('PATCH'==request.method))
+        return Response({"message": "Data not available"}, status=status.HTTP_404_NOT_FOUND)
+
+    serializer = UserUpdateSerializer(user, data=request.data, partial=(request.method == "PATCH"))
     if serializer.is_valid():
         serializer.save()
-        return Response(UserSerializer(user).data)
+        return Response({"message": "User updated successfully"}, status=status.HTTP_200_OK)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-@api_view(['DELETE'])
-@permission_classes([IsSuperUser])
+@api_view(["DELETE"])
 def delete_user_fbv(request, pk):
     try:
         user = User.objects.get(pk=pk)
     except User.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
     user.delete()
-    return Response(status=status.HTTP_204_NO_CONTENT)
+    return Response(status=status.HTTP_204_NO_CONTENT) 

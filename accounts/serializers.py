@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from .models import User
 
-class UserSerializers(serializers.ModelSerializer):
+class UserSerializer(serializers.ModelSerializer):
      
      class Meta:
           model = User
@@ -9,21 +9,22 @@ class UserSerializers(serializers.ModelSerializer):
 
           read_only_fields = ['is_stuff', 'is_superuser']
 
-class UserCreateSerializers(serializers.ModelSerializer):
-     password = serializers.CharField(Write_only=True, required=True)
-
+class UserCreateSerializer(serializers.ModelSerializer):
+      
      class Meta:
           model = User
           fields = ['id', 'username', 'email', 'gender', 'password', 'address']
 
      def create(self, validated_data):
-          password = validated_data.pop('password')
+          password = validated_data.pop('password', None)
           user = User(**validated_data)
-          user.set_password(password)
+          if password:
+            user.set_password(password)
           user.save()
           return user
 
-class UserUpdateSerializers(serializers.ModelSerializer):
+class UserUpdateSerializer(serializers.ModelSerializer):
+     email = serializers.EmailField(read_only=True)
       
      class Meta:
           model = User
